@@ -20,6 +20,7 @@ if pGui:FindFirstChild("BallStatsGui") then pGui.BallStatsGui:Destroy() end
 local defaultClockTime = Lighting.ClockTime
 local defaultBrightness = Lighting.Brightness
 local defaultGlobalShadows = Lighting.GlobalShadows
+local defaultTechnology = Lighting.Technology
 
 local infJumpActive = false
 local korbloxActive = false
@@ -27,6 +28,7 @@ local headlessActive = false
 local ballStatsActive = false
 local darkLightingActive = false
 local lightLightingActive = false
+local antiLagActive = false
 local spinActive = false
 local spinSpeed = 10
 
@@ -399,6 +401,60 @@ ballStatsBtn.MouseButton1Click:Connect(function()
 	setBallStats(not ballStatsActive)
 end)
 
+-- כפתור Anti-Lag חדש בעמודה השמאלית
+local antiLagBtn = createButton(leftCol, "🚀 Anti-Lag: כבוי", 6, function() end)
+
+local function setAntiLag(state)
+	antiLagActive = state
+	if antiLagActive then
+		antiLagBtn.Text = "✅ Anti-Lag: פעיל"
+		antiLagBtn.BackgroundColor3 = Color3.fromRGB(140, 50, 200)
+		
+		-- הפעלת אופטימיזציה נגד לאגים
+		pcall(function()
+			Lighting.GlobalShadows = false
+			Lighting.Brightness = 1
+			Lighting.Technology = Enum.Technology.Compatibility
+			
+			-- הסרת אפקטי תאורה כבדים אם קיימים
+			for _, child in pairs(Lighting:GetChildren()) do
+				if child:IsA("PostEffect") or child:IsA("Atmosphere") or child:IsA("Sky") then
+					child.Enabled = false
+				end
+			end
+			
+			-- אופטימיזציה לכל החפצים במשחק
+			for _, obj in pairs(Workspace:GetDescendants()) do
+				if obj:IsA("BasePart") then
+					obj.CastShadow = false
+					obj.Material = Enum.Material.SmoothPlastic
+				elseif obj:IsA("Decal") or obj:IsA("Texture") then
+					obj.Transparency = 1
+				end
+			end
+		end)
+	else
+		antiLagBtn.Text = "🚀 Anti-Lag: כבוי"
+		antiLagBtn.BackgroundColor3 = Color3.fromRGB(35, 30, 48)
+		
+		-- החזרה למצב הקודם של התאורה
+		pcall(function()
+			Lighting.GlobalShadows = defaultGlobalShadows
+			Lighting.Brightness = defaultBrightness
+			Lighting.Technology = defaultTechnology
+			for _, child in pairs(Lighting:GetChildren()) do
+				if child:IsA("PostEffect") or child:IsA("Atmosphere") or child:IsA("Sky") then
+					child.Enabled = true
+				end
+			end
+		end)
+	end
+end
+
+antiLagBtn.MouseButton1Click:Connect(function()
+	setAntiLag(not antiLagActive)
+end)
+
 local function applyKorblox()
 	pcall(function()
 		local char = player.Character
@@ -457,7 +513,6 @@ headlessBtn.MouseButton1Click:Connect(function() setHeadless(not headlessActive)
 
 local spinBtn = createButton(rightCol, "🌪️ Spin: כבוי", 3, function() end)
 
--- יצירת אובייקט ייצוב לכוח סיבוב עוקף משחק
 local spinGyro = nil
 
 local function setSpin(state)
@@ -470,7 +525,7 @@ local function setSpin(state)
 		spinBtn.BackgroundColor3 = Color3.fromRGB(140, 50, 200)
 		if root and not spinGyro then
 			spinGyro = Instance.new("BodyGyro")
-			spinGyro.MaxTorque = Vector3.new(0, 40000, 0) -- מפעיל כוח רק על ציר הסיבוב
+			spinGyro.MaxTorque = Vector3.new(0, 40000, 0)
 			spinGyro.P = 20000
 			spinGyro.Parent = root
 		end
@@ -552,14 +607,12 @@ resetPeakBtn.MouseButton1Click:Connect(function()
 	peakSpeedLabel.Text = "🔥 Peak Speed: 0"
 end)
 
--- חיפוש משופר שמוצא את הכדור בכל מיקום אפשרי ב-Workspace
 local function getBall()
 	for _, obj in pairs(Workspace:GetDescendants()) do
 		if obj:IsA("BasePart") and (obj.Name == "Ball" or obj.Name == "Balls") and obj.Transparency < 1 then
 			return obj
 		end
 	end
-	-- חיפוש חלופי לפי תכונות פיזיקליות של הכדור
 	for _, obj in pairs(Workspace:GetDescendants()) do
 		if obj:IsA("BasePart") and obj.AssemblyLinearVelocity.Magnitude > 1 and obj.Size.Magnitude < 10 then
 			if obj.Parent and (obj.Parent.Name == "Balls" or obj.Parent.Name == Workspace.Name) then
@@ -619,6 +672,7 @@ resetAllBtn.MouseButton1Click:Connect(function()
 	setKorblox(false)
 	setHeadless(false)
 	setBallStats(false)
+	setAntiLag(false)
 	setSpin(false)
 	
 	darkLightingActive = false
